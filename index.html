@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oral Bossology for C.T</title>
+    <style>
+        :root {
+            --primary: #0f172a; /* Boss Blue */
+            --accent: #3b82f6; /* Professional Blue */
+            --accent-hover: #2563eb;
+            --success: #22c55e; /* Green */
+            --error: #ef4444; /* Red */
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        header {
+            background: linear-gradient(135deg, var(--primary), #1e293b);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-container {
+            width: 100%;
+            max-width: 600px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin: 0 auto;
+            overflow: hidden;
+            display: none; /* Hidden on menu */
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .timer-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: #fbbf24;
+            width: 100%;
+            display: none; /* Hidden on menu */
+        }
+
+        /* --- Main Container --- */
+        main {
+            flex: 1;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* --- Menu Grid (7 Sections) --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .section-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .section-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            border-color: var(--accent);
+        }
+
+        .section-number {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #e2e8f0;
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            opacity: 0.3;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .section-desc {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            color: var(--success);
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: none; /* Hidden if no progress */
+            background: #dcfce7;
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .section-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .section-btn.continue {
+            background: var(--success); /* Green if resuming */
+        }
+        .section-btn.continue:hover {
+            background: #16a34a;
+        }
+
+        .section-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        /* --- Quiz Area --- */
+        .quiz-container {
+            display: none; /* Hidden initially */
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            position: relative;
+        }
+
+        .context-header {
+            background: #f8fafc;
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+            color: var(--accent);
+            font-weight: 700;
+            text-transform: uppercase;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        .case-context {
+            background: #fff7ed; /* Light Orange */
+            color: #9a3412;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            padding: 1rem;
+            border-bottom: 1px solid #ffedd5;
+            display: none; /* Hidden if not a case */
+        }
+        .case-context.active {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-area {
+            padding: 1.5rem;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 2rem;
+            color: var(--text-main);
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            text-align: left;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            font-family: inherit;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: #eff6ff;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success) !important;
+            background-color: #dcfce7 !important;
+            color: #166534;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error) !important;
+            background-color: #fee2e2 !important;
+            color: #991b1b;
+        }
+
+        .feedback-section {
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: none;
+        }
+
+        .motivation-text {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .explanation-text {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .next-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .home-btn {
+            background: transparent;
+            border: 2px solid var(--text-light);
+            color: var(--text-light);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-right: 10px;
+            display: inline-block;
+        }
+
+        .flash-green { animation: flashGreen 0.5s ease-out; }
+        @keyframes flashGreen {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7) inset; }
+            100% { box-shadow: 0 0 0 100vw rgba(34, 197, 94, 0) inset; }
+        }
+        .flash-red { animation: flashRed 0.5s ease-out; }
+        @keyframes flashRed {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7) inset; }
+            100% { box-shadow: 0 0 0 100vw rgba(239, 68, 68, 0) inset; }
+        }
+
+        /* Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: auto;
+        }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Oral Bossology for C.T</h1>
+        <div class="progress-container" id="prog-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div class="timer-bar" id="timer-bar"></div>
+    </header>
+
+    <main id="main-container">
+        <!-- Menu Grid will be injected here -->
+        <div class="menu-grid" id="menu-grid"></div>
+
+        <!-- Quiz Container will be shown when a section is selected -->
+        <div class="quiz-container" id="quiz-container">
+            <div style="margin-bottom: 1rem; text-align: right;">
+                <button class="home-btn" onclick="goToMenu()">← Back to Menu</button>
+                <button class="home-btn" onclick="resetCurrentSection()" style="color:var(--error); border-color:var(--error);">⟳ Reset Section</button>
+            </div>
+            <div class="card" id="quiz-card">
+                <div class="context-header" id="ctx-header">Loading...</div>
+                <div class="case-context" id="case-txt"></div>
+                <div class="question-area">
+                    <div class="question-text" id="q-text">Loading...</div>
+                    <div class="options-grid" id="opts-grid"></div>
+                </div>
+                <div class="feedback-section" id="feedback-area">
+                    <div class="motivation-text" id="mot-text"></div>
+                    <div class="explanation-text" id="exp-text"></div>
+                    <button class="next-btn" onclick="nextQuestion()">Next Question</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Designed by The Boss
+    </footer>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        // --- DATA: Organized into 7 Sections ---
+        const sections = [
+            { id: 1, title: "Fibrous Hyperplasias", desc: "Traumatic Fibroma, IFH, and IPH", data: [
+                { q: "Which of following is the most common site for traumatic (irritation) fibroma?", options: ["Hard palate", "Buccal mucosa along the bite line", "Vestibule along the denture border", "Alveolar ridge lingual surface"], ans: 1, exp: "Traumatic fibroma most commonly occurs on the buccal mucosa along the bite line." },
+                { q: "All of the following are etiological factors for inflammatory papillary hyperplasia EXCEPT:", options: ["Ill-fitting denture", "Poor denture hygiene", "Wearing denture 24 hours per day", "Sharp orthodontic wire"], ans: 3, exp: "Sharp orthodontic wire causes traumatic fibroma, not inflammatory papillary hyperplasia." },
+                { q: "Which lesion is characterized by numerous papillary (nipple-like) growths on the palatal mucosa?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Peripheral ossifying fibroma"], ans: 2, exp: "Inflammatory papillary hyperplasia presents with papillary growths." },
+                { q: "A patient presents with single or multiple folds of hyperplastic tissue in the vestibule along the denture border. What is the most likely diagnosis?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia (Epulis fissuratum)", "Inflammatory papillary hyperplasia", "Pyogenic granuloma"], ans: 1, exp: "Epulis fissuratum is characterized by hyperplastic folds in the vestibule." },
+                { q: "Which of the following statements about traumatic fibroma is TRUE?", options: ["It is typically painful", "It has a pedunculated base in all cases", "It is well-circumscribed and usually asymptomatic", "It occurs exclusively on the gingiva"], ans: 2, exp: "Traumatic fibroma is a well-circumscribed nodule, usually asymptomatic." },
+                { q: "All of the following are common sites for traumatic fibroma EXCEPT:", options: ["Buccal mucosa", "Lateral border of tongue", "Hard palate", "Lower lip"], ans: 2, exp: "Hard palate is the site for inflammatory papillary hyperplasia." },
+                { q: "The histopathology of all three lesions includes:", options: ["Malignant epithelial cells", "Hyperplastic fibrous connective tissue with chronic inflammatory cells", "Multinucleated giant cells", "Ameloblast-like cells"], ans: 1, exp: "All three reactive lesions show hyperplastic fibrous connective tissue with chronic inflammatory cells." },
+                { q: "Which lesion is specifically associated with a burning sensation and denture instability?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Peripheral giant cell granuloma"], ans: 2, exp: "Inflammatory papillary hyperplasia may be associated with burning sensation." },
+                { q: "A well-circumscribed nodule with a smooth surface, color similar to surrounding mucosa, located on the buccal mucosa. Diagnosis?", options: ["Inflammatory papillary hyperplasia", "Traumatic fibroma", "Epulis fissuratum", "Hemangioma"], ans: 1, exp: "Classic clinical features of traumatic (irritation) fibroma." },
+                { q: "Which lesion is also known as 'denture fissuration'?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Pyogenic granuloma"], ans: 1, exp: "Epulis fissuratum is also called denture fissuration." },
+                { q: "All of the following are alternative names for inflammatory papillary hyperplasia EXCEPT:", options: ["Denture papillomatosis", "Palatal papillomatosis", "Epulis fissuratum", "None of the above"], ans: 2, exp: "Epulis fissuratum is different from inflammatory papillary hyperplasia." },
+                { q: "Which lesion's color may appear white due to hyperkeratosis?", options: ["Inflammatory papillary hyperplasia", "Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Peripheral ossifying fibroma"], ans: 1, exp: "Traumatic fibroma may appear white if secondary hyperkeratosis occurs." },
+                { q: "The etiology of inflammatory fibrous hyperplasia is:", options: ["Cheek biting", "Sharp clasp", "Ill-fitting denture with a sharp flange", "Orthodontic wire"], ans: 2, exp: "Ill-fitting denture with a sharp flange causes epulis fissuratum." },
+                { q: "Which lesion is usually located on the hard palate beneath a denture base?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Schwannoma"], ans: 2, exp: "Inflammatory papillary hyperplasia specifically involves the hard palate under a denture." },
+                { q: "All of the following are true about the histopathology of these lesions EXCEPT:", options: ["Bundles of collagen fibers in haphazard arrangement", "Fibroblasts are mature and widely scattered", "Presence of malignant cells", "Chronic inflammatory cells may be present"], ans: 2, exp: "These are benign reactive lesions without malignant cells." },
+                { q: "Which lesion is also known as focal fibrous hyperplasia?", options: ["Inflammatory papillary hyperplasia", "Inflammatory fibrous hyperplasia", "Traumatic fibroma", "Epulis fissuratum"], ans: 2, exp: "Traumatic fibroma is also called focal fibrous hyperplasia." },
+                { q: "A patient wears their denture 24 hours a day and has poor denture hygiene. Which lesion is most likely?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Peripheral giant cell granuloma"], ans: 2, exp: "Continuous denture wear and poor hygiene are risk factors for inflammatory papillary hyperplasia." },
+                { q: "Which lesion typically presents as numerous papillary growths that are often erythematous?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Fibroma"], ans: 2, exp: "Inflammatory papillary hyperplasia has papillary growths that are erythematous." },
+                { q: "Secondary trauma to a traumatic fibroma may cause:", options: ["Malignant transformation", "Ulceration and pain", "Metastasis", "Rapid growth"], ans: 1, exp: "Secondary trauma can cause ulceration and pain in an otherwise asymptomatic traumatic fibroma." },
+                { q: "Which lesion is also known as 'denture papillomatosis'?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Epulis fissuratum"], ans: 2, exp: "Denture papillomatosis is another name for inflammatory papillary hyperplasia." },
+                { q: "All of the following are etiological factors for traumatic fibroma EXCEPT:", options: ["Cheek biting", "Badly broken teeth", "Poor denture hygiene", "Sharp clasp"], ans: 2, exp: "Poor denture hygiene causes inflammatory papillary hyperplasia." },
+                { q: "The surface of inflammatory papillary hyperplasia is described as:", options: ["Smooth and well-circumscribed", "Single or multiple folds", "Numerous papillary (nipple-like) growths", "Ulcerated and crusted"], ans: 2, exp: "Inflammatory papillary hyperplasia has characteristic papillary growths." },
+                { q: "Which lesion is usually asymptomatic but may cause mild discomfort from denture pressure?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Both B and C"], ans: 3, exp: "Both epulis fissuratum and inflammatory papillary hyperplasia may cause mild discomfort." },
+                { q: "The histopathology of traumatic fibroma reveals:", options: ["Dense mass of hyperplastic fibrous connective tissue", "Numerous blood vessels", "Multinucleated giant cells", "Salivary gland tissue"], ans: 0, exp: "Traumatic fibroma shows dense hyperplastic fibrous connective tissue." },
+                { q: "Which lesion occurs on the facial surface of the alveolar ridge more than the lingual surface?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Inflammatory papillary hyperplasia", "Both A and B"], ans: 1, exp: "Inflammatory fibrous hyperplasia (epulis fissuratum) occurs more on the facial surface." }
+            ] },
+            { id: 2, title: "Pyogenic Granuloma", desc: "Pyogenic Granuloma, Pregnancy Tumor, and PGCG", data: [
+                { q: "Which lesion is also known as 'pregnancy tumor'?", options: ["Pyogenic granuloma", "Peripheral giant cell granuloma", "Pregnancy epulis", "Central giant cell granuloma"], ans: 2, exp: "Pregnancy epulis is the same as pyogenic granuloma occurring during pregnancy." },
+                { q: "All of the following are true about pyogenic granuloma EXCEPT:", options: ["It is related to pus or infection", "It bleeds easily", "It has rapid growth", "It is highly vascular"], ans: 0, exp: "'Pyogenic granuloma' is a misnomer; it is not related to pus." },
+                { q: "Which lesion is most common in children and young adults with female predominance?", options: ["Peripheral giant cell granuloma", "Pyogenic granuloma", "Traumatic fibroma", "Osteoma"], ans: 1, exp: "Pyogenic granuloma occurs at any age but is most common in children/young adults." },
+                { q: "A pregnant woman presents with a red to purple mass on her gingiva that bleeds easily. Diagnosis?", options: ["Peripheral giant cell granuloma", "Pregnancy tumor (pyogenic granuloma)", "Inflammatory fibrous hyperplasia", "Hemangioma"], ans: 1, exp: "Pregnancy tumor is a pyogenic granuloma occurring during pregnancy." },
+                { q: "Which lesion shows cupping resorption or saucerization of underlying bone on radiograph?", options: ["Pyogenic granuloma", "Pregnancy tumor", "Peripheral giant cell granuloma", "Traumatic fibroma"], ans: 2, exp: "Peripheral giant cell granuloma causes superficial bone resorption." },
+                { q: "All of the following are true about peripheral giant cell granuloma EXCEPT:", options: ["It contains multinucleated giant cells", "It shows characteristic bone resorption", "It occurs exclusively on the tongue", "It may recur if incompletely excised"], ans: 2, exp: "PGCG occurs on gingiva or alveolar ridge, not tongue." },
+                { q: "The histopathology of pyogenic granuloma shows:", options: ["Dense fibrous connective tissue", "Lobular masses of hyperplastic granulation tissue", "Multinucleated giant cells", "Verocay bodies"], ans: 1, exp: "Pyogenic granuloma shows granulation tissue with newly formed capillaries." },
+                { q: "Which lesion has a higher recurrence rate if excised during pregnancy?", options: ["Peripheral giant cell granuloma", "Pregnancy tumor", "Traumatic fibroma", "Schwannoma"], ans: 1, exp: "Pregnancy tumor has a high recurrence rate if removed during pregnancy." },
+                { q: "A dark reddish, pedunculated mass on the interdental papilla of a 25-year-old female that bleeds easily. Diagnosis?", options: ["Peripheral giant cell granuloma", "Pyogenic granuloma", "Fibroma", "Lipoma"], ans: 1, exp: "Pyogenic granuloma typically presents as a red to purple, pedunculated mass." },
+                { q: "Which lesion shows a 'superficial giant cell-free zone' and a 'deeper giant cell-rich zone'?", options: ["Pyogenic granuloma", "Pregnancy tumor", "Peripheral giant cell granuloma", "Central giant cell granuloma"], ans: 2, exp: "Peripheral giant cell granuloma has a characteristic zonation pattern." },
+                { q: "All of the following are sites for pyogenic granuloma EXCEPT:", options: ["Gingiva (most common)", "Lips", "Tongue", "Hard palate beneath denture"], ans: 3, exp: "Hard palate beneath denture is for inflammatory papillary hyperplasia." },
+                { q: "Young lesions of pyogenic granuloma appear red to purple because:", options: ["They are highly collagenized", "They are highly vascular", "They contain melanin", "They are keratinized"], ans: 1, exp: "Young lesions are highly vascular." },
+                { q: "After pregnancy, a pregnancy tumor may:", options: ["Resolve without treatment", "Shrink and become easier to excise", "Undergo fibrous maturation", "All of the above"], ans: 3, exp: "Pregnancy tumors may resolve, shrink, or undergo fibrous maturation." },
+                { q: "Which lesion is exclusively located on the gingiva (interdental papilla)?", options: ["Pyogenic granuloma", "Peripheral giant cell granuloma", "Pregnancy tumor", "All of the above"], ans: 3, exp: "All three lesions commonly occur on the gingiva." },
+                { q: "The radiographic feature of peripheral giant cell granuloma in edentulous areas is:", options: ["Sclerotic bone", "Cupping resorption or saucerization", "Sunburst appearance", "Honeycomb appearance"], ans: 1, exp: "PGCG causes cupping resorption." },
+                { q: "Which statement about pyogenic granuloma is FALSE?", options: ["It may be mistaken for a malignant tumor", "It is related to bacterial infection", "Older lesions become more collagenized", "It bleeds easily"], ans: 1, exp: "Pyogenic granuloma is not related to pus or infection." },
+                { q: "A lesion on the gingiva shows lobular masses of hyperplastic granulation tissue with extravasation of RBCs and hemosiderin. Diagnosis?", options: ["Pyogenic granuloma", "Peripheral giant cell granuloma", "Traumatic fibroma", "Hemangioma"], ans: 1, exp: "PGCG shows extravasation of RBCs and hemosiderin." },
+                { q: "Which lesion is related to sex hormones (estrogen and progesterone)?", options: ["Peripheral giant cell granuloma", "Pregnancy tumor", "Traumatic fibroma", "Inflammatory fibrous hyperplasia"], ans: 1, exp: "Pregnancy tumor is related to hormonal changes." },
+                { q: "All of the following are treatment options for pyogenic granuloma EXCEPT:", options: ["Surgical excision", "Removal of local etiologic factors", "Radiation therapy", "Observation"], ans: 2, exp: "Radiation is not indicated for this benign reactive lesion." },
+                { q: "Which lesion contains multinucleated giant cells and shows areas of reactive bone formation?", options: ["Pyogenic granuloma", "Pregnancy tumor", "Peripheral giant cell granuloma", "Traumatic fibroma"], ans: 2, exp: "PGCG shows multinucleated giant cells and reactive bone formation." },
+                { q: "A 60-year-old edentulous patient has a dark reddish, pedunculated mass on the alveolar ridge. Radiograph shows cupping resorption. Diagnosis?", options: ["Pyogenic granuloma", "Peripheral giant cell granuloma", "Inflammatory fibrous hyperplasia", "Squamous papilloma"], ans: 1, exp: "Classic features of PGCG in an edentulous patient." },
+                { q: "The most common site for pyogenic granuloma is:", options: ["Tongue", "Buccal mucosa", "Gingiva", "Palate"], ans: 2, exp: "Gingiva is the most common site for pyogenic granuloma." },
+                { q: "Which lesion shows a 'starry-sky' appearance on histopathology?", options: ["Pyogenic granuloma", "Peripheral giant cell granuloma", "Burkitt's lymphoma", "Schwannoma"], ans: 2, exp: "Burkitt's lymphoma shows starry-sky appearance." },
+                { q: "Incomplete excision of peripheral giant cell granuloma may lead to:", options: ["Malignant transformation", "Recurrence", "Metastasis", "Spontaneous resolution"], ans: 1, exp: "Recurrence is possible if PGCG is incompletely excised." },
+                { q: "Which lesion is most likely to be mistaken for a malignant tumor due to its rapid growth?", options: ["Traumatic fibroma", "Inflammatory fibrous hyperplasia", "Pyogenic granuloma", "Peripheral ossifying fibroma"], ans: 2, exp: "Pyogenic granuloma's rapid growth may mimic malignancy." }
+            ] },
+            { id: 3, title: "Hemangioma & Malformations", desc: "Congenital Hemangioma vs. Vascular Malformation", data: [
+                { q: "Which lesion undergoes spontaneous involution?", options: ["Vascular malformation", "Congenital hemangioma", "Both", "Neither"], ans: 1, exp: "Congenital hemangioma shows spontaneous involution by 9 years." },
+                { q: "All of the following are true about congenital hemangioma EXCEPT:", options: ["It is a hamartomatous lesion", "It shows abnormal proliferating endothelial cells", "It grows with the patient and never regresses", "It is more common in females"], ans: 2, exp: "Congenital hemangioma undergoes involution." },
+                { q: "Which lesion is associated with a bruit or pulsation on auscultation?", options: ["Congenital hemangioma", "Vascular malformation", "Pyogenic granuloma", "Traumatic fibroma"], ans: 1, exp: "Vascular malformations may have bruit or pulsation." },
+                { q: "A superficial congenital hemangioma appears as:", options: ["Bluish color, slightly raised", "Bright-red color, raised and bosselated", "Flesh-colored nodule", "White papillary growths"], ans: 1, exp: "Superficial congenital hemangioma is bright red (strawberry)." },
+                { q: "Which lesion primarily affects bone (central lesion) with mandible > maxilla?", options: ["Congenital hemangioma", "Vascular malformation (central hemangioma)", "Pyogenic granuloma", "Lymphangioma"], ans: 1, exp: "Central hemangioma primarily affects bone." },
+                { q: "All of the following are true about vascular malformation EXCEPT:", options: ["It is a hamartomatous lesion", "It shows abnormal vessel morphogenesis", "It undergoes spontaneous involution", "It contains a mix of arteries and veins"], ans: 2, exp: "Vascular malformation does NOT undergo spontaneous involution." },
+                { q: "Which lesion shows a 'sunburst appearance' on radiograph that may mimic osteosarcoma?", options: ["Congenital hemangioma", "Central hemangioma (vascular malformation)", "Pyogenic granuloma", "Traumatic fibroma"], ans: 1, exp: "Central hemangioma may show sunburst appearance." },
+                { q: "The growth pattern of congenital hemangioma includes all of the following EXCEPT:", options: ["Rapid congenital growth", "Static phase until 5 years", "Spontaneous involution by 9 years", "Continues to grow throughout life"], ans: 3, exp: "Congenital hemangioma does not grow throughout life." },
+                { q: "Which lesion is more common in white individuals?", options: ["Vascular malformation", "Congenital hemangioma", "Both equally", "Neither"], ans: 1, exp: "Congenital hemangioma is more common in white individuals." },
+                { q: "A deep congenital hemangioma appears as:", options: ["Bright red color", "Bluish color, slightly raised", "Yellow nodule", "Brown macule"], ans: 1, exp: "Deeper congenital hemangiomas appear bluish." },
+                { q: "Which lesion is difficult to resect due to high risk of surgical hemorrhage?", options: ["Congenital hemangioma", "Vascular malformation", "Pyogenic granuloma", "Traumatic fibroma"], ans: 1, exp: "Vascular malformations are difficult to resect with high hemorrhage risk." },
+                { q: "Which lesion has well-circumscribed boundaries on clinical exam?", options: ["Congenital hemangioma", "Vascular malformation", "Both", "Neither"], ans: 0, exp: "Congenital hemangioma is often circumscribed." },
+                { q: "The female to male ratio for congenital hemangioma is:", options: ["1:1", "2:1", "3:1", "4:1"], ans: 2, exp: "Congenital hemangioma has a 3:1 female predominance." },
+                { q: "Which lesion shows an ill-defined multilocular radiolucency with honeycomb appearance?", options: ["Congenital hemangioma", "Central hemangioma (vascular malformation)", "Pyogenic granuloma", "Traumatic fibroma"], ans: 1, exp: "Central hemangioma shows multilocular radiolucency." },
+                { q: "The histopathology of both lesions includes:", options: ["Malignant cells", "Blood vessels lined by spindle-shaped cells", "Multinucleated giant cells", "Verocay bodies"], ans: 1, exp: "Both show blood vessels lined by spindle-shaped endothelial cells." },
+                { q: "Which lesion has a cavernous variant with large dilated vascular spaces?", options: ["Congenital hemangioma only", "Vascular malformation only", "Both", "Neither"], ans: 2, exp: "Both lesions can show cavernous patterns." },
+                { q: "Pre-operative embolization may be needed for which lesion before surgical excision?", options: ["Congenital hemangioma", "Vascular malformation", "Pyogenic granuloma", "Traumatic fibroma"], ans: 1, exp: "Vascular malformation may require pre-operative embolization." },
+                { q: "Which lesion is most common in the head and neck region and may cause macrocheilia or macroglossia?", options: ["Vascular malformation", "Congenital hemangioma", "Lymphangioma", "Both A and B"], ans: 1, exp: "Congenital hemangioma commonly occurs in head and neck." },
+                { q: "Which lesion is detected at birth or shortly after birth?", options: ["Congenital hemangioma", "Vascular malformation", "Both", "Neither"], ans: 2, exp: "Both can be present at birth." },
+                { q: "A patient presents with a bluish, slightly raised lesion on the buccal mucosa since birth that has grown proportionally. Diagnosis?", options: ["Congenital hemangioma", "Vascular malformation", "Pyogenic granuloma", "Lymphangioma"], ans: 1, exp: "Vascular malformation grows with the patient and does not involute." },
+                { q: "Which lesion has a low surgical risk and uncommon recurrence after excision?", options: ["Congenital hemangioma", "Vascular malformation", "Both", "Neither"], ans: 0, exp: "Congenital hemangioma has low surgical risk." },
+                { q: "The pathogenesis of vascular malformation involves:", options: ["Abnormal proliferating endothelial cells", "Abnormal vessel morphogenesis with AV shunts", "Reactive fibrous hyperplasia", "Lymphatic obstruction"], ans: 1, exp: "Vascular malformation results from abnormal vessel morphogenesis." },
+                { q: "Which statement about congenital hemangioma is FALSE?", options: ["Treatment may include propranolol", "It displays spontaneous involution", "It is a true malignant neoplasm", "Recurrence is uncommon after excision"], ans: 2, exp: "Congenital hemangioma is hamartomatous, not malignant." },
+                { q: "Which lesion is also known as strawberry hemangioma?", options: ["Vascular malformation", "Congenital hemangioma", "Pyogenic granuloma", "Lymphangioma"], ans: 1, exp: "Superficial congenital hemangioma is strawberry hemangioma." },
+                { q: "Which lesion is NOT encapsulated?", options: ["Congenital hemangioma", "Vascular malformation", "Both", "Neither"], ans: 1, exp: "Vascular malformation is poorly circumscribed and not encapsulated." }
+            ] },
+            { id: 4, title: "Lymphangioma & Lymphoma", desc: "Lymphangioma vs. Burkitt's Lymphoma", data: [
+                { q: "Which lesion is a high-grade non-Hodgkin's B-cell lymphoma associated with Epstein-Barr virus?", options: ["Lymphangioma", "Burkitt's lymphoma", "Both", "Neither"], ans: 1, exp: "Burkitt's lymphoma is a high-grade B-cell lymphoma with EBV association." },
+                { q: "All of the following are types of lymphangioma EXCEPT:", options: ["Capillary lymphangioma", "Cavernous lymphangioma", "Cystic lymphangioma (cystic hygroma)", "Follicular lymphangioma"], ans: 3, exp: "The types are capillary, cavernous, and cystic." },
+                { q: "Which lesion shows a classic 'starry-sky' appearance on histopathology?", options: ["Lymphangioma", "Burkitt's lymphoma", "Pyogenic granuloma", "Schwannoma"], ans: 1, exp: "Burkitt's lymphoma shows starry-sky appearance." },
+                { q: "A newborn has a pebbly surface lesion on the tongue resembling translucent vesicles. Diagnosis?", options: ["Burkitt's lymphoma", "Lymphangioma", "Hemangioma", "Pyogenic granuloma"], ans: 1, exp: "Superficial lymphangioma presents with pebbly, translucent vesicle-like lesions." },
+                { q: "Which lesion may cause macroglossia or macrocheilia?", options: ["Burkitt's lymphoma", "Lymphangioma", "Both", "Neither"], ans: 1, exp: "Lymphangioma of the tongue causes macroglossia." },
+                { q: "All of the following are true about Burkitt's lymphoma EXCEPT:", options: ["It is associated with EBV in endemic form (95%)", "It primarily affects the jaws", "It is a benign lesion", "It may cause premature exfoliation"], ans: 2, exp: "Burkitt's lymphoma is a high-grade malignant lymphoma." },
+                { q: "Which lesion is characterized by lymphatic vessels located just beneath the epithelial surface?", options: ["Burkitt's lymphoma", "Lymphangioma", "Hemangioma", "Pyogenic granuloma"], ans: 1, exp: "Lymphangioma shows characteristic superficial lymphatic vessels." },
+                { q: "A child presents with a soft, ill-defined submucosal mass on palpation that produces a crepitant sound. Diagnosis?", options: ["Burkitt's lymphoma", "Deeper lymphangioma", "Pyogenic granuloma", "Traumatic fibroma"], ans: 1, exp: "Deeper lymphangioma may produce crepitus." },
+                { q: "Which form of Burkitt's lymphoma has a male predilection?", options: ["African (endemic) form", "American (sporadic) form", "AIDS-associated form", "All"], ans: 0, exp: "African (endemic) Burkitt's lymphoma has male predilection." },
+                { q: "Cystic hygroma may be life-threatening due to all of the following EXCEPT:", options: ["Infiltration into vital structures", "Respiratory distress", "Intralesional hemorrhage", "Malignant transformation"], ans: 3, exp: "Cystic hygroma is benign but may be life-threatening due to location." },
+                { q: "Which lesion shows neoplastic lymphocytes with deeply basophilic cytoplasm?", options: ["Lymphangioma", "Burkitt's lymphoma", "Both", "Neither"], ans: 1, exp: "These are histopathologic features of Burkitt's lymphoma." },
+                { q: "The most common site for lymphangioma is:", options: ["Jaws", "Head and neck (tongue, lip)", "Extremities", "Trunk"], ans: 1, exp: "Head and neck is most common site for lymphangioma." },
+                { q: "A patient with Burkitt's lymphoma involving the maxilla may present with all of the following EXCEPT:", options: ["Facial swelling", "Extension into sinuses", "Well-circumscribed sclerotic mass", "Toothache due to pulp invasion"], ans: 2, exp: "Burkitt's lymphoma shows moth-eaten radiolucency." },
+                { q: "Which lesion is NOT encapsulated and shows an infiltrative growth pattern?", options: ["Lymphangioma", "Burkitt's lymphoma", "Both", "Neither"], ans: 0, exp: "Lymphangioma is non-encapsulated with infiltrative growth." },
+                { q: "Which statement about the histopathology of Burkitt's lymphoma is TRUE?", options: ["The neoplastic lymphocytes are pleomorphic", "The cells are monomorphic", "Verocay bodies are present", "Multinucleated giant cells are seen"], ans: 1, exp: "Burkitt's lymphoma cells are monomorphic." },
+                { q: "Secondary hemorrhage in a superficial lymphangioma may cause the vesicles to become:", options: ["Yellow", "Purple", "White", "Brown"], ans: 1, exp: "Hemorrhage into lymphangioma vesicles causes them to become purple." },
+                { q: "Which lesion primarily involves the posterior quadrant of the jaws?", options: ["Lymphangioma", "Burkitt's lymphoma", "Osteoma", "Hemangioma"], ans: 1, exp: "Burkitt's lymphoma commonly involves the posterior quadrant." },
+                { q: "Which of the following is NOT a sign or symptom of Burkitt's lymphoma in the mandible?", options: ["Paresthesia", "Marked tooth mobility", "Premature exfoliation", "Well-defined radiopaque mass"], ans: 3, exp: "Burkitt's lymphoma shows moth-eaten radiolucency." },
+                { q: "Lymphangioma is most common at which age?", options: ["Birth", "Adolescence", "Middle age", "Elderly"], ans: 0, exp: "Lymphangioma is most common at birth." },
+                { q: "The radiographic features of Burkitt's lymphoma include all of the following EXCEPT:", options: ["Patchy loss of lamina dura", "Moth-eaten appearance", "Cortical expansion", "Sunburst appearance"], ans: 3, exp: "Sunburst appearance is seen in osteosarcoma." },
+                { q: "Which lesion is more common in females than males?", options: ["Burkitt's lymphoma (endemic)", "Lymphangioma", "Osteosarcoma", "Central hemangioma"], ans: 1, exp: "Lymphangioma is more common in females." },
+                { q: "A deep lymphangioma appears as:", options: ["Translucent vesicles", "Soft, ill-defined submucosal mass", "Well-circumscribed nodule", "Ulcerated mass"], ans: 1, exp: "Deeper lymphangiomas are ill-defined submucosal masses." },
+                { q: "Which lesion is associated with toothache because neoplastic cells invade the dental pulp?", options: ["Lymphangioma", "Burkitt's lymphoma", "Traumatic neuroma", "Schwannoma"], ans: 1, exp: "Burkitt's lymphoma cells can invade the pulp." },
+                { q: "All of the following are differences between lymphangioma and Burkitt's lymphoma EXCEPT:", options: ["Benign vs. malignant", "EBV association", "Both are encapsulated", "Site preference"], ans: 2, exp: "Lymphangioma is NOT encapsulated." },
+                { q: "Which lesion is considered a benign hamartomatous lesion of lymphatic vessels that does NOT undergo gradual involution?", options: ["Hemangioma", "Lymphangioma", "Burkitt's lymphoma", "Pyogenic granuloma"], ans: 1, exp: "Lymphangioma is hamartomatous and does NOT involute." }
+            ] },
+            { id: 5, title: "Neural Tumors", desc: "Traumatic Neuroma vs. Schwannoma", data: [
+                { q: "Which lesion is a reactive proliferation of neural tissue after nerve transection?", options: ["Schwannoma", "Traumatic neuroma", "Neurofibroma", "Neurilemoma"], ans: 1, exp: "Traumatic neuroma is reactive hyperplasia after nerve injury." },
+                { q: "All of the following are true about schwannoma EXCEPT:", options: ["It is a benign neoplasm of Schwann cells", "It is encapsulated", "It is caused by nerve damage", "It pushes the nerve aside"], ans: 2, exp: "Schwannoma is sporadic, not caused by nerve damage." },
+                { q: "The hallmark symptom of traumatic neuroma is:", options: ["Asymptomatic swelling", "Pain (intermittent or constant)", "Fever", "Lymphadenopathy"], ans: 1, exp: "Pain is the hallmark of traumatic neuroma." },
+                { q: "Which lesion shows Antoni type A and Antoni type B patterns on histopathology?", options: ["Traumatic neuroma", "Schwannoma", "Neurofibroma", "Granular cell tumor"], ans: 1, exp: "Schwannoma shows characteristic Antoni A and B patterns." },
+                { q: "A patient gives a history of a difficult tooth extraction followed by a painful nodule at the mental foramen. Diagnosis?", options: ["Schwannoma", "Traumatic neuroma", "Pyogenic granuloma", "Fibroma"], ans: 1, exp: "History of trauma/difficult extraction + painful nodule." },
+                { q: "All of the following are common causes of traumatic neuroma EXCEPT:", options: ["Difficult tooth extraction", "Local anesthesia injection", "Spontaneous development", "Deep laceration"], ans: 2, exp: "Traumatic neuroma requires preceding trauma." },
+                { q: "Which lesion is encapsulated and easily separated from the nerve of origin?", options: ["Traumatic neuroma", "Schwannoma", "Both", "Neither"], ans: 1, exp: "Schwannoma is encapsulated; traumatic neuroma has no capsule." },
+                { q: "Verocay bodies are found in which lesion?", options: ["Traumatic neuroma", "Schwannoma (Antoni type A)", "Neurofibroma", "Lymphangioma"], ans: 1, exp: "Verocay bodies are central acellular eosinophilic areas." },
+                { q: "The most common oral site for schwannoma is:", options: ["Mental foramen area", "Tongue", "Hard palate", "Buccal mucosa"], ans: 1, exp: "The tongue is the most common oral site for peripheral schwannoma." },
+                { q: "Which lesion may cause pain or paresthesia of the lower lip when it occurs as a central lesion?", options: ["Traumatic neuroma", "Schwannoma", "Both", "Neither"], ans: 2, exp: "Both central traumatic neuroma and schwannoma may cause paresthesia." },
+                { q: "All of the following are true about traumatic neuroma EXCEPT:", options: ["It is a reactive proliferation", "It has a capsule", "It may occur after surgery", "Pain is a hallmark"], ans: 1, exp: "Traumatic neuroma does NOT have a capsule." },
+                { q: "Which microscopic pattern of schwannoma is described as loose, myxomatous connective tissue stroma?", options: ["Antoni type A", "Antoni type B", "Verocay bodies", "Neither"], ans: 1, exp: "Antoni type B is less cellular and myxomatous." },
+                { q: "The histopathology of traumatic neuroma shows:", options: ["Encapsulated spindle cells", "Haphazard proliferation of neurofibrils", "Lobular masses of granulation tissue", "Multinucleated giant cells"], ans: 1, exp: "Traumatic neuroma shows haphazard proliferation of neurofibrils." },
+                { q: "Which lesion is also known as neurilemoma?", options: ["Traumatic neuroma", "Schwannoma", "Neurofibroma", "Neuroma"], ans: 1, exp: "Schwannoma is also called neurilemoma." },
+                { q: "A slow-growing, asymptomatic, encapsulated, firm, mobile nodule on the tongue. Diagnosis?", options: ["Traumatic neuroma", "Schwannoma", "Pyogenic granuloma", "Fibroma"], ans: 1, exp: "Schwannoma is typically slow-growing, asymptomatic, encapsulated." },
+                { q: "All of the following are common sites for traumatic neuroma EXCEPT:", options: ["Mental foramen area", "Tongue", "Lower lip", "Hard palate"], ans: 3, exp: "Hard palate is not a common site for traumatic neuroma." },
+                { q: "Which lesion most commonly occurs in young and middle-aged adults?", options: ["Traumatic neuroma", "Schwannoma", "Both", "Neither"], ans: 1, exp: "Schwannoma is most common in young and middle-aged adults." },
+                { q: "The recurrence rate of schwannoma after complete excision is:", options: ["Common", "Rare", "Always", "50%"], ans: 1, exp: "Recurrence of schwannoma is rare after complete excision." },
+                { q: "Which lesion shows a well-defined unilocular or multilocular radiolucency when it occurs intraosseously?", options: ["Traumatic neuroma", "Schwannoma", "Both", "Neither"], ans: 2, exp: "Both intraosseous traumatic neuroma and schwannoma appear as radiolucencies." },
+                { q: "All of the following statements about schwannoma are true EXCEPT:", options: ["Malignant transformation is extremely rare", "It is easily excised due to encapsulation", "It is caused by nerve trauma", "Central lesions may occur in posterior mandible"], ans: 2, exp: "Schwannoma is not caused by nerve trauma." },
+                { q: "Which lesion is slightly more common in women?", options: ["Traumatic neuroma", "Schwannoma", "Both", "Neither"], ans: 0, exp: "Traumatic neuroma is slightly more common in women." },
+                { q: "A central lesion in the posterior mandible appears as a well-defined radiolucency. No history of trauma. Diagnosis?", options: ["Traumatic neuroma", "Schwannoma", "Pyogenic granuloma", "Fibroma"], ans: 1, exp: "No trauma history plus paresthesia suggests schwannoma." },
+                { q: "Which lesion shows palisaded arrangement of spindle-shaped Schwann cells around Verocay bodies?", options: ["Traumatic neuroma", "Schwannoma (Antoni type A)", "Neurofibroma", "Traumatic neuroma (Antoni A)"], ans: 1, exp: "Antoni type A pattern of schwannoma shows palisaded cells." },
+                { q: "The persistence of pain in traumatic neuroma after excision may occur because:", options: ["It is malignant", "Incomplete excision or reinjury", "It always recurs", "It metastasizes"], ans: 1, exp: "Pain may persist if excision is incomplete." },
+                { q: "Which statement BEST distinguishes traumatic neuroma from schwannoma?", options: ["Both are neoplastic", "Traumatic neuroma has a capsule", "Traumatic neuroma is reactive with history of trauma", "Both are caused by trauma"], ans: 2, exp: "Key difference is etiology: traumatic neuroma is reactive post-trauma." }
+            ] },
+            { id: 6, title: "Bone Tumors", desc: "Osteoma, Osteosarcoma, and Chondrosarcoma", data: [
+                { q: "Which is the most common primary malignant bone tumor?", options: ["Chondrosarcoma", "Osteosarcoma", "Osteoma", "Ewing's sarcoma"], ans: 1, exp: "Osteosarcoma is the most common primary malignant bone tumor." },
+                { q: "All of the following are true about osteoma EXCEPT:", options: ["It is a benign tumor of mature bone", "Multiple osteomas are seen in Gardner syndrome", "It can undergo malignant transformation", "It is always symptomatic and painful"], ans: 3, exp: "Osteomas are usually asymptomatic." },
+                { q: "Which lesion shows a 'sunburst appearance' on radiograph due to cortical expansion?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Both B and C"], ans: 3, exp: "Both osteosarcoma and chondrosarcoma may show sunburst." },
+                { q: "A patient with Gardner syndrome presents with multiple osteomas. What is the most significant clinical implication?", options: ["They are always malignant", "Associated with intestinal polyposis", "They always occur in the maxilla", "They are painful"], ans: 1, exp: "Gardner syndrome includes intestinal polyposis with high cancer risk." },
+                { q: "The chondroblastic variant of osteosarcoma is the most common in which location?", options: ["Long bones", "Jaws", "Spine", "Skull"], ans: 1, exp: "Chondroblastic osteosarcoma is the most common variant in the jaws." },
+                { q: "All of the following are histologic variations of osteosarcoma EXCEPT:", options: ["Osteoblastic", "Chondroblastic", "Fibroblastic", "Lymphoblastic"], ans: 3, exp: "The four types are osteoblastic, chondroblastic, fibroblastic, and telangiectatic." },
+                { q: "Which lesion is characterized by lobules of cartilage separated by thin fibrous connective tissue septa?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Fibrous dysplasia"], ans: 2, exp: "Chondrosarcoma shows lobules of hyaline cartilage." },
+                { q: "A young adult with a painful bony swelling of the mandible, loosening of teeth, and ill-defined moth-eaten radiolucency. Diagnosis?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Fibrous dysplasia"], ans: 1, exp: "Painful bony swelling with tooth loosening + moth-eaten = osteosarcoma." },
+                { q: "Which lesion may be a complication of Paget's disease of bone or fibrous dysplasia?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Both B and C"], ans: 1, exp: "Osteosarcoma may arise in Paget's disease or fibrous dysplasia." },
+                { q: "All of the following are true about chondrosarcoma EXCEPT:", options: ["It forms bone", "It forms cartilage", "Jaw lesions tend to be lower grade", "It may show sunburst appearance"], ans: 0, exp: "Chondrosarcoma forms cartilage, not bone." },
+                { q: "Which lesion has well-circumscribed borders on radiograph?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Both B and C"], ans: 0, exp: "Osteoma is benign with well-circumscribed borders." },
+                { q: "The early radiographic sign of osteosarcoma in the jaws is:", options: ["Sunburst appearance", "Localized widening of PDL space", "Honeycomb appearance", "Sclerotic border"], ans: 1, exp: "Early osteosarcoma causes widening of the PDL space." },
+                { q: "Which lesion is most common in the mandibular body, ramus, condyle, and coronoid process?", options: ["Osteosarcoma", "Chondrosarcoma", "Osteoma", "Central hemangioma"], ans: 2, exp: "Osteoma commonly involves these mandibular sites." },
+                { q: "A patient presents with a painless swelling of the maxilla, epistaxis, and proptosis. Radiograph shows ill-defined radiolucency with radiopaque foci. Diagnosis?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Fibrous dysplasia"], ans: 2, exp: "Maxillary chondrosarcoma presents with painless swelling and radiopaque foci." },
+                { q: "Which lesion is treated with wide surgical excision and is resistant to chemotherapy?", options: ["Osteosarcoma", "Chondrosarcoma", "Both", "Neither"], ans: 1, exp: "Chondrosarcoma is resistant to chemo/radiotherapy." },
+                { q: "All of the following are true about osteosarcoma EXCEPT:", options: ["Painful bony swelling is a hallmark", "It produces immature osteoid bone", "It has excellent prognosis with rare recurrence", "Maxillary lesions may cause nasal obstruction"], ans: 2, exp: "Osteosarcoma has poor prognosis with metastasis risk." },
+                { q: "Which lesion has a mean age of 35 years and affects both sexes equally?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Both B and C"], ans: 1, exp: "Osteosarcoma mean age is 35 years; no sex predilection." },
+                { q: "The histopathology of compact osteoma shows:", options: ["Trabecular bone with fatty marrow", "Normal-appearing dense bone with minimal marrow spaces", "Malignant osteoid", "Cartilage lobules"], ans: 1, exp: "Compact osteoma consists of dense, normal-appearing bone." },
+                { q: "Which lesion may cause deviation of the chin toward the unaffected side?", options: ["Osteosarcoma", "Osteoma (periosteal osteoma of condyle)", "Chondrosarcoma", "Central hemangioma"], ans: 1, exp: "Condylar osteoma causes limited opening and chin deviation." },
+                { q: "All of the following are radiographic features of chondrosarcoma EXCEPT:", options: ["Localized widening of PDL space", "Ill-defined radiolucency with radiopaque foci", "Entirely radiopaque appearance", "Well-circumscribed sclerotic border"], ans: 3, exp: "Chondrosarcoma is ill-defined, not well-circumscribed." },
+                { q: "Which lesion is a benign tumor composed of mature compact or cancellous bone?", options: ["Osteosarcoma", "Chondrosarcoma", "Osteoma", "Fibrous dysplasia"], ans: 2, exp: "Osteoma is defined as a benign tumor of mature bone." },
+                { q: "The telangiectatic variant of osteosarcoma shows:", options: ["Malignant cartilage", "Anaplastic fibroblasts", "Multiple blood-filled vascular spaces", "Normal bone"], ans: 2, exp: "Telangiectatic osteosarcoma has blood-filled spaces." },
+                { q: "Which lesion occurs most often in the 3rd and 4th decades of life?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Fibrous dysplasia"], ans: 2, exp: "Chondrosarcoma occurs in the 3rd and 4th decades." },
+                { q: "All of the following are features of malignant lesions (osteosarcoma and chondrosarcoma) EXCEPT:", options: ["Ill-defined borders", "Infiltrative growth", "Loosening of teeth", "Well-circumscribed sclerotic margin"], ans: 3, exp: "Malignant lesions have ill-defined borders." },
+                { q: "Which statement about chondrosarcoma of the jaws is TRUE?", options: ["It forms osteoid bone", "Jaw lesions tend to be higher grade", "Jaw lesions tend to be lower grade", "It is the most common primary malignant bone tumor"], ans: 2, exp: "Chondrosarcoma of the jaws is typically lower grade." }
+            ] },
+            { id: 7, title: "Clinical Cases", desc: "Advanced Case Studies", data: [
+                { caseText: "Case 1: A 34-year-old female presents with a painless nodule on her left buccal mucosa along the bite line. She reports accidentally chewing her cheek for years. On exam, there is a well-circumscribed, smooth-surfaced, sessile nodule.", q: "What is the most likely diagnosis?", options: ["Inflammatory fibrous hyperplasia", "Traumatic fibroma", "Inflammatory papillary hyperplasia", "Schwannoma"], ans: 1, exp: "Buccal mucosa along bite line + chronic cheek biting = traumatic fibroma." },
+                { caseText: "Case 1: 34-year-old female...", q: "Which of the following is NOT an etiologic factor?", options: ["Sharp clasp", "Orthodontic wire", "Ill-fitting denture flange", "Cheek biting"], ans: 2, exp: "Ill-fitting denture flange causes epulis fissuratum." },
+                { caseText: "Case 1: 34-year-old female...", q: "What color change may occur in this lesion if secondary trauma happens?", options: ["Blue", "White due to hyperkeratosis", "Black", "Yellow"], ans: 1, exp: "Secondary trauma can cause hyperkeratosis." },
+                { caseText: "Case 1: 34-year-old female...", q: "What is the histopathologic finding?", options: ["Granulation tissue", "Dense mass of hyperplastic fibrous connective tissue", "Multinucleated giant cells", "Verocay bodies"], ans: 1, exp: "Traumatic fibroma shows dense fibrous connective tissue." },
+                { caseText: "Case 1: 34-year-old female...", q: "What is the most appropriate treatment?", options: ["Radiation therapy", "Surgical excision + removal of irritant", "Chemotherapy", "Observation only"], ans: 1, exp: "Excision plus elimination of chronic irritation." },
+                { caseText: "Case 2: 68-year-old edentulous male wears poorly fitting mandibular denture. Hyperplastic folds in vestibule. Denture flange fits into fissure.", q: "What is the most likely diagnosis?", options: ["Traumatic fibroma", "Epulis fissuratum", "Inflammatory papillary hyperplasia", "Pyogenic granuloma"], ans: 1, exp: "Denture flange fitting into fissure = epulis fissuratum." },
+                { caseText: "Case 2: 68-year-old male...", q: "What is the primary etiology?", options: ["Cheek biting", "Ill-fitting denture with sharp flange", "Poor denture hygiene", "Wearing denture 24h/day"], ans: 1, exp: "Ill-fitting denture with sharp flange causes chronic irritation." },
+                { caseText: "Case 3: 72-year-old female wears denture 24h/day with poor hygiene. Numerous erythematous papillary growths on hard palate.", q: "What is the most likely diagnosis?", options: ["Traumatic fibroma", "Epulis fissuratum", "Inflammatory papillary hyperplasia", "Squamous papilloma"], ans: 2, exp: "Palatal papillary growths beneath a denture = inflammatory papillary hyperplasia." },
+                { caseText: "Case 4: 22-year-old pregnant female (7 months). Rapidly growing, red-purple, pedunculated mass on maxillary anterior gingiva. Bleeds easily.", q: "What is the most likely diagnosis?", options: ["Peripheral giant cell granuloma", "Pregnancy tumor (Pyogenic granuloma)", "Hemangioma", "Traumatic fibroma"], ans: 1, exp: "Pregnant patient + red-purple gingival mass + bleeding = pregnancy tumor." },
+                { caseText: "Case 5: 55-year-old edentulous female. Dark reddish, pedunculated mass on alveolar ridge anterior to 1st molar. Cupping resorption on radiograph.", q: "What is the most likely diagnosis?", options: ["Pyogenic granuloma", "Peripheral giant cell granuloma", "Traumatic fibroma", "Osteosarcoma"], ans: 1, exp: "Dark red mass + edentulous ridge + cupping resorption = PGCG." },
+                { caseText: "Case 6: 4-month-old infant. Bright red, raised, bosselated lesion on upper lip. Rapid growth. No bruit.", q: "What is the most likely diagnosis?", options: ["Vascular malformation", "Congenital hemangioma", "Pyogenic granuloma", "Lymphangioma"], ans: 1, exp: "Bright red strawberry appearance + rapid growth = congenital hemangioma." },
+                { caseText: "Case 7: 28-year-old female. Ill-defined multilocular radiolucency in mandible with honeycomb appearance. Auscultation reveals bruit.", q: "What is the most likely diagnosis?", options: ["Congenital hemangioma", "Central hemangioma (Vascular malformation)", "Odontogenic cyst", "Osteosarcoma"], ans: 1, exp: "Multilocular radiolucency + bruit + bone involvement = central hemangioma." },
+                { caseText: "Case 8: Newborn has pebbly surface lesion on anterior tongue resembling translucent vesicles. Present since birth.", q: "What is the most likely diagnosis?", options: ["Hemangioma", "Lymphangioma", "Pyogenic granuloma", "Traumatic fibroma"], ans: 1, exp: "Pebbly, translucent vesicle-like lesions on tongue = lymphangioma." },
+                { caseText: "Case 9: 7-year-old African boy. Rapid facial swelling of maxilla. Marked tooth mobility, premature exfoliation of deciduous teeth. Moth-eaten radiolucency.", q: "What is the most likely diagnosis?", options: ["Lymphangioma", "Burkitt’s lymphoma", "Osteosarcoma", "Central giant cell granuloma"], ans: 1, exp: "African child + jaw involvement + tooth mobility = endemic Burkitt’s lymphoma." },
+                { caseText: "Case 10: 45-year-old female. Difficult extraction 6 months ago. Small, tender nodule at extraction site. Severe radiating pain.", q: "What is the most likely diagnosis?", options: ["Schwannoma", "Traumatic neuroma", "Pyogenic granuloma", "Fibroma"], ans: 1, exp: "History of trauma + painful nodule = traumatic neuroma." },
+                { caseText: "Case 11: 32-year-old female. Slow-growing, asymptomatic, firm, mobile nodule on lateral border of tongue. Encapsulated. No trauma history.", q: "What is the most likely diagnosis?", options: ["Traumatic neuroma", "Schwannoma", "Neurofibroma", "Granular cell tumor"], ans: 1, exp: "Slow-growing, encapsulated, mobile tongue nodule = schwannoma." },
+                { caseText: "Case 12: 28-year-old male. Well-circumscribed, sclerotic radiopaque mass in mandibular ramus. Asymptomatic. Multiple osteomas + intestinal polyposis.", q: "What syndrome is suggested?", options: ["Peutz-Jeghers", "Gardner syndrome", "Cowden", "Neurofibromatosis"], ans: 1, exp: "Multiple osteomas + intestinal polyposis = Gardner syndrome." },
+                { caseText: "Case 13: 35-year-old male. Painful, progressive swelling of left mandible. Loose teeth. Ill-defined moth-eaten radiolucency. PDL widening.", q: "What is the most likely diagnosis?", options: ["Osteoma", "Osteosarcoma", "Chondrosarcoma", "Central giant cell granuloma"], ans: 1, exp: "Painful bony swelling + tooth loosening + PDL widening = osteosarcoma." },
+                { caseText: "Case 14: 45-year-old female. Painless swelling of anterior maxilla. Nasal obstruction and proptosis. Radiopaque foci on radiograph.", q: "What is the most likely diagnosis?", options: ["Osteosarcoma", "Chondrosarcoma", "Osteoma", "Fibrous dysplasia"], ans: 1, exp: "Maxillary swelling + radiopaque foci (cartilage calcification) = chondrosarcoma." },
+                { caseText: "Case 15: 30-year-old female. Well-circumscribed, sclerotic radiopaque mass in mandibular condyle. Limited opening. Chin deviation.", q: "What is the most likely diagnosis?", options: ["Osteosarcoma", "Osteoma", "Chondrosarcoma", "Central hemangioma"], ans: 1, exp: "Well-circumscribed sclerotic mass in condyle = solitary osteoma." },
+                { caseText: "Case 16: 6-month-old infant. Soft, ill-defined submucosal swelling on lateral tongue. Crepitant sound on palpation. Bluish mucosa.", q: "What is the most likely diagnosis?", options: ["Superficial lymphangioma", "Deep lymphangioma", "Hemangioma", "Ranula"], ans: 1, exp: "Ill-defined submucosal mass + crepitus = deep lymphangioma." }
+            ] }
+        ];
+
+        // --- MOTIVATION ---
+        const motivationalQuotes = [
+            "Great job! Keep that momentum going!", "You're mastering this material!", "Excellent work! One step closer.", 
+            "Spot on! Your knowledge is shining.", "Fantastic! You're on fire.", "Keep pushing! You've got this.", 
+            "Brilliant answer! Stay focused.", "You are unstoppable!", "Perfect! That's the level of expertise we need.", 
+            "Amazing! Your hard work is paying off.", "Boom! Correct answer.", "You're crushing it!", "Outstanding! Maintain this focus."
+        ];
+
+        let currentState = {
+            sectionId: null,
+            currentIndex: 0,
+            score: 0
+        };
+        let timerInterval;
+        const TIME_PER_QUESTION = 30; // seconds
+
+        // --- SAVE & RESUME LOGIC ---
+        function getStorageKey(sectionId) {
+            return 'bossology_sec_' + sectionId;
+        }
+
+        function saveProgress() {
+            if (!currentState.sectionId) return;
+            const key = getStorageKey(currentState.sectionId);
+            const dataToSave = {
+                index: currentState.currentIndex,
+                score: currentState.score
+            };
+            localStorage.setItem(key, JSON.stringify(dataToSave));
+            // Also mark this as the last active section
+            localStorage.setItem('bossology_last_active', currentState.sectionId);
+        }
+
+        function loadProgress(sectionId) {
+            const key = getStorageKey(sectionId);
+            const savedData = localStorage.getItem(key);
+            if (savedData) {
+                return JSON.parse(savedData);
+            }
+            return null;
+        }
+
+        function clearProgress(sectionId) {
+            const key = getStorageKey(sectionId);
+            localStorage.removeItem(key);
+        }
+
+        // --- INIT ---
+        function init() {
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const grid = document.getElementById('menu-grid');
+            const quizContainer = document.getElementById('quiz-container');
+            const mainContainer = document.getElementById('main-container');
+            
+            // Show Menu, Hide Quiz
+            grid.style.display = 'grid';
+            quizContainer.style.display = 'none';
+            document.getElementById('prog-container').style.display = 'none';
+            document.getElementById('timer-bar').style.display = 'none';
+            
+            grid.innerHTML = '';
+            
+            // Get last active section to highlight maybe?
+            const lastActive = localStorage.getItem('bossology_last_active');
+
+            sections.forEach(sec => {
+                const savedData = loadProgress(sec.id);
+                
+                const card = document.createElement('div');
+                card.className = 'section-card';
+                
+                // Check if there is saved progress for this section
+                let btnText = "Start Quiz";
+                let btnClass = "section-btn";
+                let badge = "";
+
+                if (savedData) {
+                    btnText = "Continue (Q" + (savedData.index + 1) + ")";
+                    btnClass = "section-btn continue";
+                    badge = `<div class="status-badge">In Progress: ${savedData.index}/${sec.data.length}</div>`;
+                } else if (parseInt(lastActive) === sec.id) {
+                     // Last active but maybe finished? 
+                }
+
+                card.innerHTML = `
+                    <span class="section-number">0${sec.id}</span>
+                    <div>
+                        <h2 class="section-title">${sec.title}</h2>
+                        <p class="section-desc">${sec.desc} <br> <small>(${sec.data.length} Questions)</small></p>
+                        ${badge}
+                    </div>
+                    <button class="${btnClass}" onclick="startSection(${sec.id})">${btnText}</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function goToMenu() {
+            clearInterval(timerInterval);
+            renderMenu();
+        }
+
+        function startSection(id) {
+            const section = sections.find(s => s.id === id);
+            const savedData = loadProgress(id);
+
+            if (savedData) {
+                // Resume
+                currentState = {
+                    sectionId: id,
+                    currentIndex: savedData.index,
+                    score: savedData.score
+                };
+            } else {
+                // Fresh Start
+                currentState = {
+                    sectionId: id,
+                    currentIndex: 0,
+                    score: 0
+                };
+            }
+
+            // Switch View
+            document.getElementById('menu-grid').style.display = 'none';
+            document.getElementById('quiz-container').style.display = 'block';
+            document.getElementById('prog-container').style.display = 'block';
+            document.getElementById('timer-bar').style.display = 'block';
+
+            // Initialize Quiz UI
+            const quizCard = document.getElementById('quiz-card');
+            quizCard.innerHTML = `
+                <div class="context-header" id="ctx-header">Loading...</div>
+                <div class="case-context" id="case-txt"></div>
+                <div class="question-area">
+                    <div class="question-text" id="q-text">Loading...</div>
+                    <div class="options-grid" id="opts-grid"></div>
+                </div>
+                <div class="feedback-section" id="feedback-area">
+                    <div class="motivation-text" id="mot-text"></div>
+                    <div class="explanation-text" id="exp-text"></div>
+                    <button class="next-btn" onclick="nextQuestion()">Next Question</button>
+                </div>
+            `;
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const section = sections.find(s => s.id === currentState.sectionId);
+            if (currentState.currentIndex >= section.data.length) {
+                showResults();
+                return;
+            }
+
+            clearInterval(timerInterval);
+            startTimer();
+
+            const data = section.data[currentState.currentIndex];
+            
+            // Update Header
+            document.getElementById('ctx-header').innerText = section.title + (data.caseText ? " - Case Study" : "");
+            
+            // Case Text Logic (Fixed)
+            const caseTxt = document.getElementById('case-txt');
+            if (data.caseText) {
+                caseTxt.innerText = data.caseText;
+                caseTxt.classList.add('active');
+            } else {
+                caseTxt.classList.remove('active');
+            }
+
+            // Progress
+            const pct = ((currentState.currentIndex) / section.data.length) * 100;
+            document.getElementById('progress-bar').style.width = pct + '%';
+
+            // Render Question
+            const qText = document.getElementById('q-text');
+            const optsGrid = document.getElementById('opts-grid');
+            const feedbackArea = document.getElementById('feedback-area');
+            
+            feedbackArea.style.display = 'none';
+            qText.innerText = data.q;
+            optsGrid.innerHTML = '';
+
+            data.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(index, btn);
+                optsGrid.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, btnElement) {
+            clearInterval(timerInterval);
+            const section = sections.find(s => s.id === currentState.sectionId);
+            const data = section.data[currentState.currentIndex];
+            const isCorrect = selectedIndex === data.ans;
+            
+            const feedbackArea = document.getElementById('feedback-area');
+            const motText = document.getElementById('mot-text');
+            const expText = document.getElementById('exp-text');
+            const allBtns = document.querySelectorAll('.option-btn');
+
+            allBtns.forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                currentState.score++;
+                btnElement.classList.add('correct');
+                motText.innerText = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
+                motText.style.color = 'var(--success)';
+                triggerConfetti();
+                document.body.classList.add('flash-green');
+                setTimeout(() => document.body.classList.remove('flash-green'),500);
+            } else {
+                btnElement.classList.add('wrong');
+                allBtns[data.ans].classList.add('correct');
+                motText.innerText = "Don't give up! Learn from it.";
+                motText.style.color = 'var(--error)';
+                document.body.classList.add('flash-red');
+                setTimeout(() => document.body.classList.remove('flash-red'),500);
+            }
+
+            expText.innerHTML = `<strong>Explanation:</strong> ${data.exp}`;
+            feedbackArea.style.display = 'block';
+            
+            saveProgress(); // Save immediately after answering
+        }
+
+        function nextQuestion() {
+            currentState.currentIndex++;
+            saveProgress(); // Save immediately after moving to next
+            loadQuestion();
+        }
+
+        function startTimer() {
+            const timerBar = document.getElementById('timer-bar');
+            timerBar.style.width = '100%';
+            let width =100;
+            const interval = TIME_PER_QUESTION * 10; 
+            
+            timerInterval = setInterval(() => {
+                width -= (100 / interval);
+                timerBar.style.width = width + '%';
+                if (width <= 0) {
+                    clearInterval(timerInterval);
+                    const allBtns = document.querySelectorAll('.option-btn');
+                    allBtns.forEach(btn => btn.disabled = true);
+                    const section = sections.find(s => s.id === currentState.sectionId);
+                    const data = section.data[currentState.currentIndex];
+                    allBtns[data.ans].classList.add('correct');
+                    
+                    document.getElementById('feedback-area').style.display = 'block';
+                    document.getElementById('mot-text').innerText = "Time's up! Don't let it slip away.";
+                    document.getElementById('mot-text').style.color = 'var(--text-light)';
+                    document.getElementById('exp-text').innerHTML = `<strong>Explanation:</strong> ${data.exp}`;
+                }
+            },100);
+        }
+
+        function resetCurrentSection() {
+            if(confirm("Are you sure you want to reset this section's progress?")) {
+                clearProgress(currentState.sectionId);
+                // Restart current section
+                startSection(currentState.sectionId);
+            }
+        }
+
+        function showResults() {
+            const quizCard = document.getElementById('quiz-card');
+            const section = sections.find(s => s.id === currentState.sectionId);
+            
+            // Clear progress because section is finished
+            clearProgress(currentState.sectionId);
+
+            quizCard.innerHTML = `
+                <div style="padding: 3rem; text-align:center;">
+                    <h2>${section.title} Completed!</h2>
+                    <p style="font-size: 1.5rem; margin: 1rem 0;">Score: <span style="color:var(--accent); font-weight:bold;">${currentState.score}</span> / ${section.data.length}</p>
+                    <p>Excellent work, Boss.</p>
+                    <button class="next-btn" style="max-width:200px; margin: 2rem auto;" onclick="goToMenu()">Back to Menu</button>
+                </div>
+            `;
+            document.getElementById('progress-bar').style.width = '100%';
+            triggerConfetti();
+        }
+
+        // --- CONFETTI SYSTEM ---
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#3b82f6', '#22c55e', '#fbbf24', '#ef4444', '#ffffff'];
+
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: canvas.width / 2, y: canvas.height / 2,
+                    w: Math.random() * 10 + 5, h: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20 - 5, grav: 0.5
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+                particles.forEach(p => {
+                    p.x += p.vx; p.y += p.vy; p.vy += p.grav; p.vx *= 0.95;
+                    if (p.y < canvas.height) {
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(p.x, p.y, p.w, p.h);
+                        active = true;
+                    }
+                });
+                if (active) requestAnimationFrame(animate);
+                else ctx.clearRect(0,0, canvas.width, canvas.height);
+            }
+            animate();
+        }
+
+        window.onload = init;
+        window.onresize = () => {
+             const canvas = document.getElementById('confetti-canvas');
+             canvas.width = window.innerWidth;
+             canvas.height = window.innerHeight;
+        }
+
+    </script>
+</body>
+</html>
